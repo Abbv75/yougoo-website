@@ -27,23 +27,21 @@ jobs:
       - name: 🏗️ Compilation du site en statique (Vite build)
         run: npm run build
 
-      - name: 📂 Déploiement des fichiers compilés dans /var/www/yougoo-website (aucun code source)
+      - name: 📂 Déploiement du build & config Docker sur le VPS
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           password: ${{ secrets.VPS_PASSWORD }}
-          source: "dist/"
+          source: "dist,docker-compose.prod.yml,docker/nginx.conf"
           target: "/var/www/yougoo-website/"
-          strip_components: 1
 
-      - name: 🔒 Permissions www-data & rechargement Apache
+      - name: 🐳 Redémarrage du conteneur Docker yougoo_website
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           password: ${{ secrets.VPS_PASSWORD }}
           script: |
-            chown -R www-data:www-data /var/www/yougoo-website
-            chmod -R 755 /var/www/yougoo-website
-            systemctl reload apache2
+            cd /var/www/yougoo-website
+            docker compose -f docker-compose.prod.yml up -d --force-recreate --remove-orphans
